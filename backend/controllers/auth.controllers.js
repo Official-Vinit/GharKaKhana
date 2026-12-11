@@ -112,7 +112,7 @@ function logout(req, res) {
 
 async function getMe(req,res){
   try{
-    const user = await User.findById(req.user.id).select("-passwordHash");
+    const user = await User.findById(req.userId).select("-passwordHash");
     if(!user){
       return res.status(404).json({message: "User not found"});
     }
@@ -121,4 +121,28 @@ async function getMe(req,res){
     return res.status(500).json({message: "Internal server error."})
   }
 }
-export { register, login, logout, getMe };
+
+async function updatePreference(req, res) {
+  try{
+    const { dietPreference } = req.body;
+    if(!dietPreference){
+      return res.status(400).json({message: "Diet preference is required"});
+    }
+    if(!["vegetarian", "non-vegetarian", "eggetarian"].includes(dietPreference)){
+      return res.status(400).json({message: "Invalid diet preference"});
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.userId,
+      {dietPreference},
+      {new: true, runValidators: true}
+    ).select("-passwordHash");
+
+    if(!user){
+      return res.status(404).json({message:"User not found"})
+    }
+  }catch(error){
+    return res.status(500).json({message:"Could not update your preference"})
+  }
+}
+export { register, login, logout, getMe, updatePreference };

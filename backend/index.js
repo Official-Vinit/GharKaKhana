@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 dotenv.config();
 import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.routes.js"
-
+import kitchenRouter from "./routes/kitchen.routes.js"
 const app = express();
 
 app.use(
@@ -17,6 +17,7 @@ app.use(
 app.use(cookieParser());
 app.use(express.json());
 app.use("/api/auth",authRouter)
+app.use("/api/kitchen",kitchenRouter)
 
 async function startServer() {
     try {

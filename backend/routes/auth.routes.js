@@ -1,6 +1,6 @@
 import express from "express";
 import {register, login, logout, getMe, updatePreference} from "../controllers/auth.controllers.js";
-import requireAuth from "../middleware/requireAuth.js";
+import requireAuth from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 

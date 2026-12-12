@@ -29,7 +29,7 @@ function App(){
       const body = isRegistering?
       {name,email,password,dietPreference}:{email,password}
       const data = await apiRequest(path,{
-        method:"POSt",
+        method:"POST",
         body: JSON.stringify(body)
       })
       setUser(data.user)

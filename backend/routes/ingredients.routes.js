@@ -1,5 +1,5 @@
 import express from "express"
-import { getIngredients } from "../controllers/ingredient.controller"
+import { getIngredients } from "../controllers/ingredient.controller.js"
 
 const router = express.Router();
 

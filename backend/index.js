@@ -7,6 +7,8 @@ import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.routes.js"
 import kitchenRouter from "./routes/kitchen.routes.js"
 import ingredientRouter from "./routes/ingredients.routes.js"
+import shoppingRouter from "./routes/shopping.routes.js";
+import recipeRouter from "./routes/recipes.routes.js";
 const app = express();
 
 app.use(
@@ -20,6 +22,8 @@ app.use(express.json());
 app.use("/api/auth",authRouter)
 app.use("/api/kitchen",kitchenRouter)
 app.use("/api/ingredients",ingredientRouter)
+app.use("/api/shopping", shoppingRouter);
+app.use("/api/recipes", recipeRouter);
 
 async function startServer() {
     try {

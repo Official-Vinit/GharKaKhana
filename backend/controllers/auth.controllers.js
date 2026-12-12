@@ -3,103 +3,137 @@ import jwt from "jsonwebtoken";
 import User from "../models/Users.model.js";
 
 async function register(req, res) {
-    try{
-        const {name, email, password, dietPreference} = req.body;
-
-        if(!name || !email || !password || !dietPreference){
-            return res.status(400).json({message: "All fields are required"});
-        }
-
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            return res.status(400).json({ message: "Please enter a valid email." });
-        }
-
-        if (password.length < 6) {
-          return res.status(400).json({ message: "Password must be at least 6 characters."});
-        }
-
-        const existingUser = await User.findOne({ email: email.trim().toLowerCase() });
-        if (existingUser) {
-            return res.status(400).json({ message: "Email already exists." });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const user = await User.create({
-            name,
-            email: email.trim().toLowerCase(),
-            passwordHash: hashedPassword,
-            dietPreference
-        });
-
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
-
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        });
-
-        return res.status(201).json({
-          user: {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            dietPreference: user.dietPreference
-          }
-        })
-    }catch(error){
-      if(error.code===11000){
-        return res.status(400).json({message: "Email already exists."});
-      }
-      if(error.name === "ValidationError"){
-        return res.status(400).json({message: "Please check your details."})
-      }
-      return res.status(500).json({message: "Internal server error."})
+  try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ message: "Please enter valid details." });
     }
+
+    const { name, email, password, dietPreference } = req.body;
+
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      typeof dietPreference !== "string"
+    ) {
+      return res.status(400).json({ message: "Please enter valid details." });
+    }
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const preferences = ["vegetarian", "eggetarian", "non-vegetarian"];
+
+    if (!cleanName || cleanName.length > 80 || !cleanEmail || !password) {
+      return res.status(400).json({ message: "Please check your details." });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ message: "Please enter a valid email." });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({ message: "Password must be at least 8 characters." });
+    }
+
+    if (!preferences.includes(dietPreference)) {
+      return res.status(400).json({ message: "Please choose a valid food preference." });
+    }
+
+    const existingUser = await User.findOne({ email: cleanEmail });
+
+    if (existingUser) {
+      return res.status(409).json({ message: "That email is already registered." });
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const user = await User.create({
+      name: cleanName,
+      email: cleanEmail,
+      passwordHash,
+      dietPreference,
+    });
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.status(201).json({
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        dietPreference: user.dietPreference,
+      },
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: "That email is already registered." });
+    }
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: "Please check your details." });
+    }
+
+    return res.status(500).json({ message: "Could not register right now." });
+  }
 }
 
 async function login(req, res) {
-    try {
-        const { email, password } = req.body;
-        const cleanEmail = email.trim().toLowerCase();
-
-        if(!cleanEmail || !password){
-            return res.status(400).json({message: "Email and password are required"});
-        }
-
-        const user = await User.findOne({ email: cleanEmail })
-
-        if(!user){
-          return res.status(400).json({message: "Invalid email or password"});
-        }
-
-        const passwordMatch = await bcrypt.compare(password, user.passwordHash);
-        if(!passwordMatch){
-          return res.status(400).json({message: "Invalid email or password"});
-        }
-
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
-
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        });
-
-        return res.status(200).json({
-          user: {
-            id: user._id,
-            name: user.name,
-            email: user.email,
-            dietPreference: user.dietPreference
-          }
-        })
-    } catch (error) {
-        return res.status(500).json({message: "Internal server error."})
+  try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ message: "Please enter your email and password." });
     }
+
+    const { email, password } = req.body;
+
+    if (typeof email !== "string" || typeof password !== "string") {
+      return res.status(400).json({ message: "Please enter your email and password." });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
+      return res.status(400).json({ message: "Please enter your email and password." });
+    }
+
+    const user = await User.findOne({ email: cleanEmail });
+    const passwordMatches = user
+      ? await bcrypt.compare(password, user.passwordHash)
+      : false;
+
+    if (!passwordMatches) {
+      return res.status(401).json({ message: "Email or password is incorrect." });
+    }
+
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return res.json({
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        dietPreference: user.dietPreference,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({ message: "Could not log in right now." });
+  }
 }
 function logout(req, res) {
     res.clearCookie("token", {
@@ -123,26 +157,37 @@ async function getMe(req,res){
 }
 
 async function updatePreference(req, res) {
-  try{
-    const { dietPreference } = req.body;
-    if(!dietPreference){
-      return res.status(400).json({message: "Diet preference is required"});
+  try {
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ message: "Please choose a valid food preference." });
     }
-    if(!["vegetarian", "non-vegetarian", "eggetarian"].includes(dietPreference)){
-      return res.status(400).json({message: "Invalid diet preference"});
+
+    const fields = Object.keys(req.body);
+
+    if (fields.length !== 1 || fields[0] !== "dietPreference") {
+      return res.status(400).json({ message: "Please choose a valid food preference." });
+    }
+
+    const { dietPreference } = req.body;
+    const preferences = ["vegetarian", "eggetarian", "non-vegetarian"];
+
+    if (typeof dietPreference !== "string" || !preferences.includes(dietPreference)) {
+      return res.status(400).json({ message: "Please choose a valid food preference." });
     }
 
     const user = await User.findByIdAndUpdate(
       req.userId,
-      {dietPreference},
-      {new: true, runValidators: true}
+      { dietPreference },
+      { new: true, runValidators: true }
     ).select("-passwordHash");
 
-    if(!user){
-      return res.status(404).json({message:"User not found"})
+    if (!user) {
+      return res.status(404).json({ message: "User not found." });
     }
-  }catch(error){
-    return res.status(500).json({message:"Could not update your preference"})
+
+    return res.json({ user });
+  } catch (error) {
+    return res.status(500).json({ message: "Could not update your preference." });
   }
 }
 export { register, login, logout, getMe, updatePreference };

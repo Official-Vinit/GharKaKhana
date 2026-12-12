@@ -1,13 +1,6 @@
 import mongoose from "mongoose"
 
 const kitchenItemSchema = new mongoose.Schema({
-  ingredientKey: {
-    type: String,
-    required: true,
-    trim: true,
-    lowercase: true,
-    match: /^[a-z0-9-]+$/,
-  },
   displayName: {
     type: String,
     required: true,

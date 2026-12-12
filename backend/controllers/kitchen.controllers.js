@@ -1,6 +1,6 @@
-import Kitchen from "../models/Kitchens.model";
+import Kitchen from "../models/Kitchens.model.js";
 import mongoose from "mongoose"
-import ingredients from "../data/ingredients";
+import ingredients from "../data/ingredients.js";
 
 const allowedUnits = ["g", "kg", "ml", "l", "piece", "cup", "tbsp", "tsp"];
 
@@ -23,18 +23,24 @@ async function getKitchen(req, res) {
 
 async function addKitchenItem(req, res) {
   try {
-    const { ingredientKey, quantity, useByDate } = req.body;
-    const allowedFields = ["ingredientKey", "quantity", "useByDate"];
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ message: "Please enter valid item details." });
+    }
+
+    const { displayName, quantity, useByDate } = req.body;
+    const allowedFields = ["displayName", "quantity", "useByDate"];
 
     if (Object.keys(req.body).some((field) => !allowedFields.includes(field))) {
       return res.status(400).json({ message: "Please enter valid item details." });
     }
 
-    if (typeof ingredientKey !== "string") {
-      return res.status(400).json({ message: "Please choose an ingredient." });
+    if (typeof displayName !== "string") {
+      return res.status(400).json({ message: "Please choose an ingredient from the list." });
     }
 
-    const ingredient = ingredients.find((item) => item.key === ingredientKey);
+    const ingredient = ingredients.find(
+      (item) => item.displayName === displayName.trim()
+    );
 
     if (!ingredient) {
       return res.status(400).json({ message: "Please choose an ingredient from the list." });
@@ -53,7 +59,6 @@ async function addKitchenItem(req, res) {
     }
 
     const item = {
-      ingredientKey: ingredient.key,
       displayName: ingredient.displayName,
       quantity,
       unit: ingredient.unit,
@@ -163,7 +168,7 @@ async function getUseSoon(req,res){
 
     return res.json({useSoon, pastDate})
   }catch(error){
-
+    return res.status(500).json({ message: "Could not load use-by reminders." });
   }
 }
 

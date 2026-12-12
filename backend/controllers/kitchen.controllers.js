@@ -138,4 +138,57 @@ async function updateKitchenItem(req, res) {
     return res.status(500).json({ message: "Could not update the kitchen item." });
   }
 }
-export { getKitchen, addKitchenItem };
+
+async function getUseSoon(req,res){
+  try{
+    const kitchen = await Kitchen.findOne({userId: req.userId})
+    const items = kitchen ? kitchen.items:[]
+
+
+    const today = new Date().toISOString().slice(0,10)
+    const threeDaysAhead = new Date();
+    threeDaysAhead.setUTCDate(threeDaysAhead.getUTCDate()+3);
+    const lastUSeSoonDate = threeDaysAhead.toISOString().slice(0,10)
+
+    const pastDate = items.filter(
+      (item)=>item.useByDate && item.useByDate<today
+    )
+
+    const useSoon = items.filter(
+      (item)=>
+        item.useByDate &&
+        item.useByDate >= today &&
+        item.useByDate <= lastUSeSoonDate
+    )
+
+    return res.json({useSoon, pastDate})
+  }catch(error){
+
+  }
+}
+
+async function deleteKitchenItem(req, res) {
+  try {
+    const { itemId } = req.params;
+
+    if (!mongoose.isValidObjectId(itemId)) {
+      return res.status(400).json({ message: "Invalid kitchen item ID." });
+    }
+
+    const kitchen = await Kitchen.findOne({ userId: req.userId });
+    const item = kitchen?.items.id(itemId);
+
+    if (!item) {
+      return res.status(404).json({ message: "Kitchen item not found." });
+    }
+
+    item.deleteOne();
+    await kitchen.save();
+
+    return res.json({ items: kitchen.items });
+  } catch (error) {
+    return res.status(500).json({ message: "Could not delete the kitchen item." });
+  }
+}
+
+export { getKitchen, addKitchenItem, updateKitchenItem, getUseSoon, deleteKitchenItem };

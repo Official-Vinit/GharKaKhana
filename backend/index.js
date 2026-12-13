@@ -12,6 +12,9 @@ import recipeRouter from "./routes/recipes.routes.js";
 const app = express();
 const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 
+// Render terminates HTTPS at its load balancer and forwards the original client IP.
+app.set("trust proxy", 1);
+
 app.use(
     cors({
         origin: frontendOrigin,

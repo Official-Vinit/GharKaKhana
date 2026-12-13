@@ -19,13 +19,16 @@ app.use(
     })
 );
 app.use(cookieParser());
-app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
 app.use("/api/auth",authRouter)
 app.use("/api/kitchen",kitchenRouter)
 app.use("/api/ingredients",ingredientRouter)
 app.use("/api/shopping", shoppingRouter);
 app.use("/api/recipes", recipeRouter);
 
+if (!process.env.NODE_ENV) {
+    process.env.NODE_ENV = "development";
+}
 async function startServer() {
     try {
         await mongoose.connect(process.env.MONGODB_URI, {

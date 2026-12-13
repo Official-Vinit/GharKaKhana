@@ -10,10 +10,11 @@ import ingredientRouter from "./routes/ingredients.routes.js"
 import shoppingRouter from "./routes/shopping.routes.js";
 import recipeRouter from "./routes/recipes.routes.js";
 const app = express();
+const frontendOrigin = process.env.FRONTEND_URL || "http://localhost:5173";
 
 app.use(
     cors({
-        origin: [process.env.FRONTEND_URL, "http://localhost:5173"],
+        origin: frontendOrigin,
         credentials: true
     })
 );
@@ -27,7 +28,9 @@ app.use("/api/recipes", recipeRouter);
 
 async function startServer() {
     try {
-        await mongoose.connect(process.env.MONGODB_URI);
+        await mongoose.connect(process.env.MONGODB_URI, {
+            dbName: process.env.MONGODB_DB || "GharKaKhana",
+        });
         console.log("Connected to MongoDB");
 
 

@@ -219,4 +219,4 @@ async function receiveShoppingItem(req, res) {
   }
 }
 
-export { getShoppingList, addShoppingItem , updateShoppingItem, deleteShoppingItem};
+export { getShoppingList, addShoppingItem , updateShoppingItem, deleteShoppingItem, receiveShoppingItem};

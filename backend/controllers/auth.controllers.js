@@ -35,6 +35,10 @@ async function register(req, res) {
       return res.status(400).json({ message: "Password must be at least 8 characters." });
     }
 
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      return res.status(400).json({ message: "Password must be 72 bytes or fewer." });
+    }
+
     if (!preferences.includes(dietPreference)) {
       return res.status(400).json({ message: "Please choose a valid food preference." });
     }
@@ -103,6 +107,10 @@ async function login(req, res) {
       return res.status(400).json({ message: "Please enter your email and password." });
     }
 
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      return res.status(400).json({ message: "Password must be 72 bytes or fewer." });
+    }
+
     const user = await User.findOne({ email: cleanEmail });
     const passwordMatches = user
       ? await bcrypt.compare(password, user.passwordHash)
@@ -112,7 +120,7 @@ async function login(req, res) {
       return res.status(401).json({ message: "Email or password is incorrect." });
     }
 
-    const token = jwt.sign({ id: user._id , tokenVersion: user.tokenVersion }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: user._id, tokenVersion: user.tokenVersion }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
 
@@ -136,6 +144,8 @@ async function login(req, res) {
   }
 }
 async function logout(req, res) {
+  try {
+    await User.updateOne({ _id: req.userId }, { $inc: { tokenVersion: 1 } });
     res.clearCookie("token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
@@ -146,11 +156,14 @@ async function logout(req, res) {
       { $inc: { tokenVersion: 1 } }
     );
     return res.status(200).json({ message: "Logged out successfully" });
+  } catch (error) {
+    return res.status(500).json({ message: "Could not log out right now." });
+  }
 }
 
 async function getMe(req,res){
   try{
-    const user = await User.findById(req.userId).select("-passwordHash");
+    const user = await User.findById(req.userId).select("-passwordHash -tokenVersion");
     if(!user){
       return res.status(404).json({message: "User not found"});
     }
@@ -183,7 +196,7 @@ async function updatePreference(req, res) {
       req.userId,
       { dietPreference },
       { new: true, runValidators: true }
-    ).select("-passwordHash");
+    ).select("-passwordHash -tokenVersion");
 
     if (!user) {
       return res.status(404).json({ message: "User not found." });

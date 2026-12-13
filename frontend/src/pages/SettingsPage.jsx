@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Notice, PageHeading } from "../components/PageBits";
 import { apiRequest } from "../lib/api";
 
-function SettingsPage({ user }) {
+function SettingsPage({ user, onUserUpdated }) {
   const [dietPreference, setDietPreference] = useState(user.dietPreference);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -14,10 +14,11 @@ function SettingsPage({ user }) {
     setError("");
     setMessage("");
     try {
-      await apiRequest("/auth/preference", {
+      const data = await apiRequest("/auth/preference", {
         method: "PATCH",
         body: JSON.stringify({ dietPreference }),
       });
+      onUserUpdated(data.user);
       setMessage("Your recipe preferences have been saved.");
     } catch (requestError) {
       setError(requestError.message);

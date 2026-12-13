@@ -58,7 +58,7 @@ cd backend
 npm install
 ```
 
-Edit `backend/.env` and set `MONGODB_URI` and a long, random `JWT_SECRET`. Keep `.env` private; it is ignored by Git.
+Edit `backend/.env` and set `MONGODB_URI` and a long, random `JWT_SECRET`. For local development, `NODE_ENV` defaults to `development`; set it to `production` in your deployment. Keep `.env` private; it is ignored by Git.
 
 Seed the curated recipes, then start the backend:
 
@@ -67,7 +67,7 @@ npm run seed
 npm run dev
 ```
 
-The API listens on `http://localhost:5000` by default. Set `FRONTEND_URL` to the exact frontend origin if it differs from `http://localhost:5173`.
+The API listens on `http://localhost:5000` by default. Set `FRONTEND_URL` to the exact frontend origin if it differs from `http://localhost:5173`. The shopping receive action uses a MongoDB transaction, so MongoDB must run as a replica set (MongoDB Atlas already does this).
 
 ### Frontend
 

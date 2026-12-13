@@ -155,67 +155,84 @@ async function deleteShoppingItem(req, res) {
 }
 
 async function receiveShoppingItem(req, res) {
+  let session;
+
   try {
+    session = await mongoose.startSession();
     const { itemId } = req.params;
 
     if (!mongoose.isValidObjectId(itemId)) {
       return res.status(400).json({ message: "Invalid shopping item ID." });
     }
 
-    const list = await ShoppingList.findOne({ userId: req.userId });
-    const item = list?.items.id(itemId);
+    let response;
 
-    if (!item) {
-      return res.status(404).json({ message: "Shopping item not found." });
-    }
+    await session.withTransaction(async () => {
+      const list = await ShoppingList.findOne({ userId: req.userId }).session(session);
+      const item = list?.items.id(itemId);
 
-    if (!item.checked) {
-      return res.status(400).json({ message: "Mark the item as purchased first." });
-    }
+      if (!item) {
+        throw Object.assign(new Error("Shopping item not found."), { status: 404 });
+      }
 
-    const ingredient = ingredients.find(
-      (entry) => entry.displayName === item.displayName
-    );
+      if (!item.checked) {
+        throw Object.assign(new Error("Mark the item as purchased first."), { status: 400 });
+      }
 
-    if (!ingredient || ingredient.unit !== item.unit) {
-      return res.status(400).json({ message: "This item does not match the ingredient list." });
-    }
+      const ingredient = ingredients.find(
+        (entry) => entry.displayName === item.displayName
+      );
 
-    let kitchen = await Kitchen.findOne({ userId: req.userId });
+      if (!ingredient || ingredient.unit !== item.unit) {
+        throw Object.assign(new Error("This item does not match the ingredient list."), { status: 400 });
+      }
 
-    if (!kitchen) {
-      kitchen = new Kitchen({ userId: req.userId, items: [] });
-    }
+      let kitchen = await Kitchen.findOne({ userId: req.userId }).session(session);
 
-    const kitchenItem = kitchen.items.find(
-      (entry) => entry.displayName === ingredient.displayName
-    );
+      if (!kitchen) {
+        kitchen = new Kitchen({ userId: req.userId, items: [] });
+      }
 
-    if (kitchenItem) {
-      kitchenItem.quantity += item.quantity;
-    } else {
-      kitchen.items.push({
-        displayName: ingredient.displayName,
-        quantity: item.quantity,
-        unit: ingredient.unit,
-      });
-    }
+      const kitchenItem = kitchen.items.find(
+        (entry) => entry.displayName === ingredient.displayName
+      );
 
-    await kitchen.save();
+      if (kitchenItem) {
+        kitchenItem.quantity += item.quantity;
+      } else {
+        kitchen.items.push({
+          displayName: ingredient.displayName,
+          quantity: item.quantity,
+          unit: ingredient.unit,
+        });
+      }
 
-    item.deleteOne();
-    await list.save();
+      await kitchen.save({ session });
 
-    return res.json({
-      kitchenItems: kitchen.items,
-      shoppingItems: list.items,
+      item.deleteOne();
+      await list.save({ session });
+
+      response = {
+        kitchenItems: kitchen.items,
+        shoppingItems: list.items,
+      };
     });
+
+    return res.json(response);
   } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+
     if (error.name === "ValidationError") {
       return res.status(400).json({ message: "Please check the item details." });
     }
 
     return res.status(500).json({ message: "Could not move the item into your kitchen." });
+  } finally {
+    if (session) {
+      await session.endSession();
+    }
   }
 }
 

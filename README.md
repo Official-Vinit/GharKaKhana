@@ -110,8 +110,8 @@ Use-by values are stored as date-only strings. The app displays the entered date
 - The app has not been published or deployed.
 
 ## Live Website (Deployed)
---will be available soon
+https://gharkakhana.vinme.in
 
 ## AI development notes
 
---code0 was used and the doc will be added soon
+<a href = "https://docs.google.com/document/d/15epj8DhsKlgPEviGQMA1fJ83sWVLZKOr/edit?usp=drive_link&ouid=113482089852853508829&rtpof=true&sd=true">CodeZero usage document</a>

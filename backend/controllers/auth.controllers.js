@@ -151,6 +151,10 @@ async function logout(req, res) {
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax"
     });
+    await User.updateOne(
+      { _id: req.userId },
+      { $inc: { tokenVersion: 1 } }
+    );
     return res.status(200).json({ message: "Logged out successfully" });
   } catch (error) {
     return res.status(500).json({ message: "Could not log out right now." });

@@ -23,7 +23,11 @@ const userSchema = new mongoose.Schema({
         required: true,
         enum: ["vegetarian", "non-vegetarian", "eggetarian"],
         default: "non-vegetarian"
-    }
+    },
+    tokenVersion: {
+        type: Number,
+        default: 0,
+    },
 }, {
     timestamps: true
 });

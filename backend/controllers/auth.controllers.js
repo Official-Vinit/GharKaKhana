@@ -53,7 +53,7 @@ async function register(req, res) {
       dietPreference,
     });
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: user._id, tokenVersion: user.tokenVersion }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
 
@@ -112,7 +112,7 @@ async function login(req, res) {
       return res.status(401).json({ message: "Email or password is incorrect." });
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+    const token = jwt.sign({ id: user._id , tokenVersion: user.tokenVersion }, process.env.JWT_SECRET, {
       expiresIn: "7d",
     });
 
@@ -135,12 +135,16 @@ async function login(req, res) {
     return res.status(500).json({ message: "Could not log in right now." });
   }
 }
-function logout(req, res) {
+async function logout(req, res) {
     res.clearCookie("token", {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax"
     });
+    await User.updateOne(
+      { _id: req.userId },
+      { $inc: { tokenVersion: 1 } }
+    );
     return res.status(200).json({ message: "Logged out successfully" });
 }
 

@@ -55,7 +55,6 @@ From the project root:
 
 ```powershell
 cd backend
-Copy-Item .env.example .env
 npm install
 ```
 
@@ -76,7 +75,6 @@ In a second terminal from the project root:
 
 ```powershell
 cd frontend
-Copy-Item .env.example .env
 npm install
 npm run dev
 ```
@@ -111,10 +109,9 @@ Use-by values are stored as date-only strings. The app displays the entered date
 - The interface is a responsive multi-page MVP, not a production application.
 - The app has not been published or deployed.
 
-## Screenshots and demo
-
-Add screenshots or a demo link here after capturing them from a running local instance.
+## Live Website (Deployed)
+--will be available soon
 
 ## AI development notes
 
-No Code0 activity log has been recorded in this repository. Before submission, add three to five real Code0 activities with the prompt/task, how Code0 helped, what was independently checked, and the outcome. Do not list activities that did not occur.
+--code0 was used and the doc will be added soon

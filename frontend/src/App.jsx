@@ -18,6 +18,8 @@ import { apiRequest } from "./lib/api";
 function App() {
   const [user, setUser] = useState(null);
   const [checkingSession, setCheckingSession] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     apiRequest("/auth/me")
@@ -27,8 +29,17 @@ function App() {
   }, []);
 
   async function handleLogout() {
-    await apiRequest("/auth/logout", { method: "POST" });
-    setUser(null);
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setLogoutError("");
+    try {
+      await apiRequest("/auth/logout", { method: "POST" });
+      setUser(null);
+    } catch (requestError) {
+      setLogoutError(requestError.message);
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   if (checkingSession) {
@@ -41,7 +52,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <AppShell user={user} onLogout={handleLogout}>
+      <AppShell user={user} onLogout={handleLogout} loggingOut={loggingOut} logoutError={logoutError}>
         <Routes>
           <Route path="/" element={<DashboardPage user={user} />} />
           <Route path="/kitchen" element={<KitchenPage />} />

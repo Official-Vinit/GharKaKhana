@@ -88,7 +88,7 @@ Open the local Vite URL printed by the frontend command. Set `VITE_API_URL` if t
 | Authentication | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `PATCH /api/auth/preference` |
 | Ingredients | `GET /api/ingredients` |
 | Kitchen | `GET /api/kitchen`, `POST /api/kitchen/items`, `PATCH /api/kitchen/items/:itemId`, `DELETE /api/kitchen/items/:itemId`, `GET /api/kitchen/use-soon` |
-| Recipes | `GET /api/recipes`, `GET /api/recipes/suggestions`, `GET /api/recipes/:recipeId`, `POST /api/recipes/:recipeId/shopping` |
+| Recipes | `GET /api/recipes`, `GET /api/recipes/suggestions`, `GET /api/recipes/:recipeId`, `POST /api/recipes/:recipeId/shopping`, `POST /api/recipes/:recipeId/cook` |
 | Shopping | `GET /api/shopping`, `POST /api/shopping/items`, `PATCH /api/shopping/items/:itemId`, `DELETE /api/shopping/items/:itemId`, `POST /api/shopping/items/:itemId/received` |
 
 All kitchen, recipe-personalization, and shopping routes require the signed-in user's cookie session.

@@ -9,7 +9,7 @@ const kitchenItemSchema = new mongoose.Schema({
   quantity: {
     type: Number,
     required: true,
-    min: 0.01,
+    min: 0.0001,
   },
   unit: {
     type: String,

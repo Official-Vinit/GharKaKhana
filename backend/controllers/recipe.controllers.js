@@ -221,4 +221,80 @@ async function addMissingToShoppingList(req, res) {
   }
 }
 
-export { getRecipes, getSuggestions, getRecipeDetails, addMissingToShoppingList};
+async function cookRecipe(req, res) {
+  let session;
+
+  try {
+    const { recipeId } = req.params;
+    if (!mongoose.isValidObjectId(recipeId)) {
+      return res.status(400).json({ message: "Invalid recipe ID." });
+    }
+
+    session = await mongoose.startSession();
+    let result;
+
+    await session.withTransaction(async () => {
+      const user = await User.findById(req.userId).select("dietPreference").session(session);
+      if (!user) {
+        throw Object.assign(new Error("User not found."), { status: 404 });
+      }
+
+      const recipe = await Recipe.findOne({ _id: recipeId, active: true }).session(session);
+      if (!recipe || !getVisibleDietTags(user.dietPreference).includes(recipe.dietTag)) {
+        throw Object.assign(new Error("Recipe not found."), { status: 404 });
+      }
+
+      const kitchen = await Kitchen.findOne({ userId: req.userId }).session(session);
+      if (!kitchen) {
+        throw Object.assign(new Error("Your kitchen has changed. Refresh and check the ingredients."), { status: 409 });
+      }
+
+      for (const required of recipe.ingredients) {
+        const matchingItems = kitchen.items
+          .filter((item) => item.displayName === required.displayName && item.unit === required.unit)
+          .sort((a, b) => (a.useByDate || "9999-12-31").localeCompare(b.useByDate || "9999-12-31"));
+        const available = matchingItems.reduce((total, item) => total + item.quantity, 0);
+
+        if (available + 1e-9 < required.quantity) {
+          throw Object.assign(
+            new Error(`Not enough ${required.displayName} in your kitchen. Refresh the dashboard and try again.`),
+            { status: 409 }
+          );
+        }
+
+        let remaining = required.quantity;
+        for (const item of matchingItems) {
+          if (remaining <= 1e-9) break;
+
+          if (item.quantity <= remaining + 1e-9) {
+            remaining -= item.quantity;
+            item.deleteOne();
+          } else {
+            item.quantity = Number((item.quantity - remaining).toFixed(4));
+            remaining = 0;
+          }
+        }
+      }
+
+      await kitchen.save({ session });
+      result = {
+        message: `${recipe.title} is marked as cooked. The ingredients used have been deducted from your kitchen.`,
+        items: kitchen.items,
+      };
+    });
+
+    return res.json(result);
+  } catch (error) {
+    if (error.status) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    if (error.name === "ValidationError") {
+      return res.status(400).json({ message: "Could not update your kitchen quantities." });
+    }
+    return res.status(500).json({ message: "Could not mark this recipe as cooked." });
+  } finally {
+    if (session) await session.endSession();
+  }
+}
+
+export { getRecipes, getSuggestions, getRecipeDetails, addMissingToShoppingList, cookRecipe };

@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Icon from "../components/Icon";
+import ActionButton from "../components/ActionButton";
 import { LoadingState, Notice } from "../components/PageBits";
 import useLoadData from "../hooks/useLoadData";
 import { apiRequest } from "../lib/api";
@@ -11,17 +12,21 @@ function RecipeDetailPage() {
   const { recipeId } = useParams();
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
+  const [addingMissing, setAddingMissing] = useState(false);
   const loadRecipe = useCallback(() => apiRequest(`/recipes/${recipeId}`), [recipeId]);
   const { data, loading, error } = useLoadData(loadRecipe, initialData);
 
   async function addMissing() {
     setMessage("");
     setActionError("");
+    setAddingMissing(true);
     try {
       const result = await apiRequest(`/recipes/${recipeId}/shopping`, { method: "POST" });
       setMessage(result.message);
     } catch (requestError) {
       setActionError(requestError.message);
+    } finally {
+      setAddingMissing(false);
     }
   }
 
@@ -64,9 +69,9 @@ function RecipeDetailPage() {
               </li>
             ))}
           </ul>
-          <button className="button button-primary full-button" type="button" onClick={addMissing} disabled={missingCount === 0}>
-            Add missing amounts to shopping list <Icon name="arrow" size={17} />
-          </button>
+          <ActionButton className="button button-primary full-button" type="button" onClick={addMissing} loading={addingMissing} loadingLabel="Updating shopping list…" disabled={missingCount === 0 || addingMissing}>
+            <>Add missing amounts to shopping list <Icon name="arrow" size={17} /></>
+          </ActionButton>
           {missingCount === 0 && <p className="helper-note">You have everything this recipe needs.</p>}
           {match.ingredientBreakdown.some((item) => item.status === "quantity-check") && <p className="helper-note">Some units could not be compared safely. Please check those quantities yourself.</p>}
         </section>

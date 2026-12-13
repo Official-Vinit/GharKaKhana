@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Notice, PageHeading } from "../components/PageBits";
 import { apiRequest } from "../lib/api";
+import ActionButton from "../components/ActionButton";
 
 function SettingsPage({ user, onUserUpdated }) {
   const [dietPreference, setDietPreference] = useState(user.dietPreference);
@@ -34,9 +35,9 @@ function SettingsPage({ user, onUserUpdated }) {
       <section className="content-panel settings-panel">
         <div className="settings-intro"><span className="settings-emblem">✿</span><div><h3>Food preference</h3><p>We use this to decide which recipes to show.</p></div></div>
         <form className="settings-form" onSubmit={savePreference}>
-          <label className="field" htmlFor="diet-preference"><span>Show recipes for</span><select id="diet-preference" value={dietPreference} onChange={(event) => setDietPreference(event.target.value)}><option value="vegetarian">Vegetarian</option><option value="eggetarian">Eggetarian</option><option value="non-vegetarian">Non-vegetarian</option></select></label>
+          <label className="field" htmlFor="diet-preference"><span>Show recipes for</span><select id="diet-preference" value={dietPreference} onChange={(event) => setDietPreference(event.target.value)} disabled={saving}><option value="vegetarian">Vegetarian</option><option value="eggetarian">Eggetarian</option><option value="non-vegetarian">Non-vegetarian</option></select></label>
           <p className="settings-help">Vegetarian: vegetarian dishes. Eggetarian: vegetarian and egg dishes. Non-vegetarian: all dishes, with non-vegetarian meals shown first.</p>
-          <button className="button button-primary" type="submit" disabled={saving}>{saving ? "Saving…" : "Save preference"}</button>
+          <ActionButton type="submit" loading={saving} loadingLabel="Saving preference…">Save preference</ActionButton>
         </form>
       </section>
       <section className="content-panel settings-account">

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import Icon from "../components/Icon";
+import ActionButton from "../components/ActionButton";
 import { EmptyState, LoadingState, Notice, PageHeading, StatCard, UnitField } from "../components/PageBits";
 import useLoadData from "../hooks/useLoadData";
 import { apiRequest } from "../lib/api";
@@ -25,15 +26,18 @@ function KitchenPage() {
   const [editQuantity, setEditQuantity] = useState("");
   const [editDate, setEditDate] = useState("");
   const [message, setMessage] = useState("");
+  const [busyAction, setBusyAction] = useState("");
   const selected = data.ingredients.find((item) => item.displayName === displayName);
   const filteredItems = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return data.items.filter((item) => item.displayName.toLowerCase().includes(needle));
   }, [data.items, search]);
 
-  async function perform(action, successText) {
+
+  async function perform(action, successText, actionId) {
     setError("");
     setMessage("");
+    setBusyAction(actionId);
     try {
       await action();
       await reload();
@@ -42,6 +46,8 @@ function KitchenPage() {
     } catch (actionError) {
       setError(actionError.message);
       return false;
+    } finally {
+      setBusyAction("");
     }
   }
 
@@ -56,7 +62,8 @@ function KitchenPage() {
           ...(useByDate ? { useByDate } : {}),
         }),
       }),
-      "Added to your kitchen."
+      "Added to your kitchen.",
+      "add"
     );
     if (saved) {
       setDisplayName("");
@@ -78,7 +85,8 @@ function KitchenPage() {
         method: "PATCH",
         body: JSON.stringify({ quantity: Number(editQuantity), useByDate: editDate }),
       }),
-      "Kitchen item updated."
+      "Kitchen item updated.",
+      `save:${itemId}`
     );
     if (saved) setEditingId(null);
   }
@@ -86,7 +94,8 @@ function KitchenPage() {
   async function removeItem(itemId) {
     await perform(
       () => apiRequest(`/kitchen/items/${itemId}`, { method: "DELETE" }),
-      "Item removed from your kitchen."
+      "Item removed from your kitchen.",
+      `remove:${itemId}`
     );
   }
 
@@ -118,12 +127,12 @@ function KitchenPage() {
                 {data.ingredients.map((item) => <option key={item.displayName} value={item.displayName}>{item.displayName}</option>)}
               </select>
             </label>
-            <UnitField id="kitchen-quantity" label="Quantity" value={quantity} onChange={(event) => setQuantity(event.target.value)} unit={selected?.unit} />
+            <UnitField id="kitchen-quantity" label="Quantity" value={quantity} onChange={(event) => setQuantity(event.target.value)} unit={selected?.unit} min="0.0001" />
             <label className="field" htmlFor="kitchen-date">
               <span>Use-by date <small>Optional</small></span>
               <input id="kitchen-date" type="date" value={useByDate} onChange={(event) => setUseByDate(event.target.value)} />
             </label>
-            <button className="button button-primary" type="submit">Add to kitchen <Icon name="plus" size={17} /></button>
+            <ActionButton type="submit" loading={busyAction === "add"} loadingLabel="Adding to kitchen…" disabled={Boolean(busyAction)}><>Add to kitchen <Icon name="plus" size={17} /></></ActionButton>
           </form>
           <p className="helper-note">Dates are reminders based on the date you enter.</p>
         </section>
@@ -149,15 +158,15 @@ function KitchenPage() {
                     {item.useByDate ? <><small>Use by</small><span>{item.useByDate}</span></> : <span className="muted-text">No date</span>}
                   </div>
                   <div className="row-actions">
-                    <button className="icon-button" type="button" aria-label={`Edit ${item.displayName}`} onClick={() => startEdit(item)}>Edit</button>
-                    <button className="icon-button danger-text" type="button" aria-label={`Remove ${item.displayName}`} onClick={() => removeItem(item._id)}>Remove</button>
+                    <button className="icon-button" type="button" aria-label={`Edit ${item.displayName}`} onClick={() => startEdit(item)} disabled={Boolean(busyAction)}>Edit</button>
+                    <ActionButton className="icon-button danger-text" type="button" aria-label={`Remove ${item.displayName}`} onClick={() => removeItem(item._id)} loading={busyAction === `remove:${item._id}`} loadingLabel="Removing…" disabled={Boolean(busyAction) && busyAction !== `remove:${item._id}`}>Remove</ActionButton>
                   </div>
                   {editingId === item._id && (
                     <form className="edit-row-form" onSubmit={(event) => saveEdit(event, item._id)}>
-                      <UnitField id={`edit-quantity-${item._id}`} label="Quantity" value={editQuantity} onChange={(event) => setEditQuantity(event.target.value)} unit={item.unit} />
+                      <UnitField id={`edit-quantity-${item._id}`} label="Quantity" value={editQuantity} onChange={(event) => setEditQuantity(event.target.value)} unit={item.unit} min="0.0001" />
                       <label className="field" htmlFor={`edit-date-${item._id}`}><span>Use-by date</span><input id={`edit-date-${item._id}`} type="date" value={editDate} onChange={(event) => setEditDate(event.target.value)} /></label>
-                      <button className="button button-primary button-small" type="submit">Save changes</button>
-                      <button className="button button-quiet button-small" type="button" onClick={() => setEditingId(null)}>Cancel</button>
+                      <ActionButton className="button button-primary button-small" type="submit" loading={busyAction === `save:${item._id}`} loadingLabel="Saving…" disabled={Boolean(busyAction) && busyAction !== `save:${item._id}`}>Save changes</ActionButton>
+                      <button className="button button-quiet button-small" type="button" onClick={() => setEditingId(null)} disabled={Boolean(busyAction)}>Cancel</button>
                     </form>
                   )}
                 </article>

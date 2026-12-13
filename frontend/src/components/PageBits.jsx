@@ -48,12 +48,12 @@ function StatCard({ label, value, note, icon, tone = "sage" }) {
   );
 }
 
-function UnitField({ id, label, value, onChange, unit, required = true }) {
+function UnitField({ id, label, value, onChange, unit, required = true, min = "0.01" }) {
   return (
     <label className="field" htmlFor={id}>
       <span>{label}</span>
       <span className="unit-input-wrap">
-        <input id={id} type="number" min="0.01" step="any" value={value} onChange={onChange} required={required} />
+        <input id={id} type="number" min={min} step="any" value={value} onChange={onChange} required={required} />
         {unit && <span className="unit-suffix">{unit}</span>}
       </span>
     </label>

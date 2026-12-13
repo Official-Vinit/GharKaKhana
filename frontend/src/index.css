@@ -68,6 +68,7 @@ p { margin-bottom: 0.8rem; }
 .topbar h1 { font-family: Georgia, "Times New Roman", serif; font-size: 1.42rem; font-weight: 500; }
 .topbar-date { color: var(--muted); font-size: 0.83rem; }
 .topbar-actions { display: flex; align-items: center; gap: 14px; }
+.logout-error { margin: 10px clamp(22px, 4vw, 54px) 0; color: var(--danger); font-size: .82rem; }
 .topbar-signout { display: none; min-height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); font-size: 0.72rem; font-weight: 750; }
 .page-content { width: min(100%, 1380px); margin: 0 auto; padding: 34px clamp(22px, 4vw, 54px) 58px; }
 .page-stack { display: grid; gap: 22px; }
@@ -84,6 +85,10 @@ p { margin-bottom: 0.8rem; }
 
 .button { display: inline-flex; min-height: 43px; align-items: center; justify-content: center; gap: 9px; padding: 0 16px; border: 1px solid transparent; border-radius: 9px; font-size: 0.85rem; font-weight: 750; transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease; }
 .button:hover { transform: translateY(-1px); }
+.button:active:not(:disabled) { transform: scale(0.98); }
+.button[aria-busy="true"] { cursor: progress; }
+.action-spinner { width: 15px; height: 15px; flex: 0 0 15px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: action-spin 700ms linear infinite; }
+@keyframes action-spin { to { transform: rotate(360deg); } }
 .button-primary { background: var(--forest); color: white; box-shadow: 0 5px 12px rgba(37, 76, 55, 0.12); }
 .button-primary:hover { background: #183b29; }
 .button-soft { border-color: #c9d9c8; background: #f7fbf5; color: var(--forest); }
@@ -171,6 +176,7 @@ p { margin-bottom: 0.8rem; }
 .recipe-description { display: -webkit-box; min-height: 42px; margin: 0 0 12px; overflow: hidden; color: var(--muted); font-size: 0.78rem; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .recipe-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; color: #778178; font-size: 0.7rem; }
 .recipe-meta span { display: inline-flex; align-items: center; gap: 5px; }
+.recipe-cook-button { align-self: flex-start; margin-top: 12px; }
 .recipe-link { display: inline-flex; align-items: center; gap: 7px; width: fit-content; margin-top: 15px; color: var(--leaf); font-size: 0.78rem; font-weight: 800; }
 .recipe-link:hover { color: var(--paprika); }
 .recipe-ready-bar { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; background: #d8b05b; }
@@ -274,6 +280,19 @@ p { margin-bottom: 0.8rem; }
 .shopping-check-label input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .custom-check { display: grid; width: 22px; height: 22px; flex: 0 0 22px; place-items: center; border: 1.5px solid #c6cec4; border-radius: 7px; color: transparent; }
 .shopping-check-label input:checked + .custom-check { border-color: var(--leaf); background: var(--leaf); color: white; }
+.shopping-check-label input:disabled + .custom-check { opacity: .55; }
+.checkbox-saving { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .68rem; }
+.checkbox-saving .action-spinner { width: 11px; height: 11px; flex-basis: 11px; border-width: 1.5px; }
+.cook-dialog-backdrop { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(25, 42, 32, .42); animation: fade-in 140ms ease-out; }
+.cook-dialog { width: min(100%, 520px); max-height: min(85vh, 720px); overflow: auto; padding: 25px; border: 1px solid #e4e2d9; border-radius: 16px; background: var(--paper); box-shadow: 0 22px 70px rgba(20, 35, 25, .24); animation: dialog-enter 180ms ease-out; }
+.cook-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.cook-dialog-heading h2 { margin: 0 0 9px; font-family: Georgia, "Times New Roman", serif; font-weight: 500; }
+.cook-dialog-copy { color: var(--muted); font-size: .87rem; }
+.cook-ingredient-list { display: grid; gap: 0; margin: 16px 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.cook-ingredient-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 2px; border-bottom: 1px solid var(--line); font-size: .84rem; }
+.cook-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes dialog-enter { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .shopping-check-label input:focus-visible + .custom-check { outline: 3px solid var(--turmeric); outline-offset: 2px; }
 .shopping-name { min-width: 0; }
 .shopping-name strong, .shopping-name small { display: block; }

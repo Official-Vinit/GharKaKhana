@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import Icon from "./Icon";
+import ActionButton from "./ActionButton";
 
 const primaryLinks = [
   { to: "/", label: "Overview", icon: "home", end: true },
@@ -16,7 +17,7 @@ const pageNames = [
   ["/settings", "Settings"],
 ];
 
-function AppShell({ user, onLogout, children }) {
+function AppShell({ user, onLogout, loggingOut, logoutError, children }) {
   const location = useLocation();
   const pageName = location.pathname === "/"
     ? "Overview"
@@ -66,9 +67,9 @@ function AppShell({ user, onLogout, children }) {
           <div className="profile-row">
             <span className="avatar">{initials}</span>
             <span className="profile-name">{user.name}<small>{user.dietPreference}</small></span>
-            <button className="quiet-button" type="button" onClick={onLogout} aria-label="Sign out">
+            <ActionButton className="quiet-button" type="button" onClick={onLogout} loading={loggingOut} loadingLabel="" aria-label={loggingOut ? "Signing out" : "Sign out"}>
               ↗
-            </button>
+            </ActionButton>
           </div>
         </div>
       </aside>
@@ -87,9 +88,10 @@ function AppShell({ user, onLogout, children }) {
                 month: "long",
               }).format(new Date())}
             </div>
-            <button className="topbar-signout" type="button" onClick={onLogout}>Sign out</button>
+            <ActionButton className="topbar-signout" type="button" onClick={onLogout} loading={loggingOut} loadingLabel="Signing out…">Sign out</ActionButton>
           </div>
         </header>
+        {logoutError && <p className="logout-error" role="alert">{logoutError}</p>}
         <main className="page-content">{children || <Outlet />}</main>
       </div>
 

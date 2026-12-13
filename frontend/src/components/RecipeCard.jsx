@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import Icon from "./Icon";
+import ActionButton from "./ActionButton";
 
-function RecipeCard({ recipe, compact = false }) {
-  const ready = recipe.availableQuantityPercent === 100;
+function RecipeCard({ recipe, compact = false, onCook, cooking = false }) {
+  const ready = recipe.ingredientBreakdown?.length > 0 && recipe.ingredientBreakdown.every((item) => item.status === "available");
   const dietLabel = {
     veg: "Vegetarian",
     egg: "Eggetarian",
@@ -30,6 +31,17 @@ function RecipeCard({ recipe, compact = false }) {
         <Link className="recipe-link" to={`/recipes/${recipe._id}`}>
           View recipe <Icon name="arrow" size={16} />
         </Link>
+        {ready && onCook && (
+          <ActionButton
+            className="button button-soft button-small recipe-cook-button"
+            type="button"
+            onClick={onCook}
+            loading={cooking}
+            loadingLabel="Preparing…"
+          >
+            Make this meal
+          </ActionButton>
+        )}
       </div>
       <div className={`recipe-ready-bar${ready ? " ready" : ""}`} style={{ width: `${recipe.availableQuantityPercent ?? 0}%` }} />
     </article>

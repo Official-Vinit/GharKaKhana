@@ -1,5 +1,7 @@
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Icon from "../components/Icon";
+import CookRecipeDialog from "../components/CookRecipeDialog";
 import RecipeCard from "../components/RecipeCard";
 import { EmptyState, LoadingState, Notice, PageHeading, StatCard } from "../components/PageBits";
 import useLoadData from "../hooks/useLoadData";
@@ -23,15 +25,26 @@ async function loadDashboard() {
 }
 
 function DashboardPage({ user }) {
-  const { data, loading, error } = useLoadData(loadDashboard, initialData);
-  const readyRecipes = data.suggestions.filter((recipe) => recipe.availableQuantityPercent === 100);
+  const { data, loading, error, reload } = useLoadData(loadDashboard, initialData);
+  const [recipeToCook, setRecipeToCook] = useState(null);
+  const [actionError, setActionError] = useState("");
+  const [message, setMessage] = useState("");
+  const isReadyToCook = (recipe) => recipe.ingredientBreakdown?.length > 0 && recipe.ingredientBreakdown.every((item) => item.status === "available");
+  const readyRecipes = data.suggestions.filter(isReadyToCook);
+  const dashboardRecipes = [...readyRecipes, ...data.suggestions.filter((recipe) => !isReadyToCook(recipe))].slice(0, 3);
   const firstName = user.name.split(" ")[0];
+
+  async function handleCooked(result) {
+    setMessage(result.message);
+    const refreshed = await reload();
+    if (!refreshed) setActionError("The meal was recorded, but the kitchen could not refresh. Reload the page to see the latest amounts.");
+  }
 
   if (loading) return <LoadingState label="Setting the table…" />;
 
   return (
     <div className="page-stack">
-      <Notice error={error} />
+      <Notice error={actionError || error} message={message} />
       <section className="welcome-panel">
         <div className="welcome-copy">
           <p className="eyebrow">A fresh start in your kitchen</p>
@@ -94,10 +107,22 @@ function DashboardPage({ user }) {
           <EmptyState title="Your recipe book is ready" description="Seed the recipe collection and meals will appear here." icon="recipes" />
         ) : (
           <div className="recipe-grid">
-            {data.suggestions.slice(0, 3).map((recipe) => <RecipeCard key={recipe._id} recipe={recipe} />)}
+            {dashboardRecipes.map((recipe) => (
+              <RecipeCard
+                key={recipe._id}
+                recipe={recipe}
+                onCook={isReadyToCook(recipe) ? () => {
+                  setActionError("");
+                  setMessage("");
+                  setRecipeToCook(recipe);
+                } : undefined}
+              />
+            ))}
           </div>
         )}
       </section>
+
+      {recipeToCook && <CookRecipeDialog recipe={recipeToCook} onClose={() => setRecipeToCook(null)} onCooked={handleCooked} />}
     </div>
   );
 }

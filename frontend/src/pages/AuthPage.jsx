@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { apiRequest } from "../lib/api";
 import Icon from "../components/Icon";
+import ActionButton from "../components/ActionButton";
 
 function AuthPage({ onAuthenticated }) {
   const [mode, setMode] = useState("login");
@@ -127,16 +128,16 @@ function AuthPage({ onAuthenticated }) {
               />
             </label>
             {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="button button-primary auth-submit" type="submit" disabled={loading}>
-              {loading ? "Please wait…" : registering ? "Create my account" : "Sign in"}
-              {!loading && <Icon name="arrow" size={18} />}
-            </button>
+            <ActionButton className="button button-primary auth-submit" type="submit" loading={loading} loadingLabel="Please wait…">
+              <>{registering ? "Create my account" : "Sign in"} <Icon name="arrow" size={18} /></>
+            </ActionButton>
           </form>
 
           <p className="auth-switch">
             {registering ? "Already have an account?" : "New to GharKaKhana?"}{" "}
             <button
               type="button"
+              disabled={loading}
               onClick={() => {
                 setMode(registering ? "login" : "register");
                 setError("");

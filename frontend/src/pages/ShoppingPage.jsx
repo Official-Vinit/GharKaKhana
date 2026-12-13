@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Icon from "../components/Icon";
+import ActionButton from "../components/ActionButton";
 import { EmptyState, LoadingState, Notice, PageHeading, UnitField } from "../components/PageBits";
 import useLoadData from "../hooks/useLoadData";
 import { apiRequest } from "../lib/api";
@@ -17,12 +18,14 @@ function ShoppingPage() {
   const [quantity, setQuantity] = useState("");
   const [quantityEdits, setQuantityEdits] = useState({});
   const [message, setMessage] = useState("");
+  const [busyAction, setBusyAction] = useState("");
   const selected = data.ingredients.find((item) => item.displayName === displayName);
   const remainingCount = data.items.filter((item) => !item.checked).length;
 
-  async function perform(action, successText) {
+  async function perform(action, successText, actionId) {
     setError("");
     setMessage("");
+    setBusyAction(actionId);
     try {
       await action();
       await reload();
@@ -31,6 +34,8 @@ function ShoppingPage() {
     } catch (actionError) {
       setError(actionError.message);
       return false;
+    } finally {
+      setBusyAction("");
     }
   }
 
@@ -41,7 +46,8 @@ function ShoppingPage() {
         method: "POST",
         body: JSON.stringify({ displayName, quantity: Number(quantity) }),
       }),
-      "Added to your shopping list."
+      "Added to your shopping list.",
+      "add"
     );
     if (saved) {
       setDisplayName("");
@@ -55,7 +61,8 @@ function ShoppingPage() {
         method: "PATCH",
         body: JSON.stringify({ checked: !item.checked }),
       }),
-      "Shopping list updated."
+      "Shopping list updated.",
+      `check:${item._id}`
     );
   }
 
@@ -67,7 +74,8 @@ function ShoppingPage() {
         method: "PATCH",
         body: JSON.stringify({ quantity: nextQuantity }),
       }),
-      "Quantity updated."
+      "Quantity updated.",
+      `quantity:${item._id}`
     );
     if (saved) {
       setQuantityEdits((current) => {
@@ -81,14 +89,16 @@ function ShoppingPage() {
   async function receiveItem(item) {
     await perform(
       () => apiRequest(`/shopping/items/${item._id}/received`, { method: "POST" }),
-      `${item.displayName} moved into your kitchen.`
+      `${item.displayName} moved into your kitchen.`,
+      `receive:${item._id}`
     );
   }
 
   async function removeItem(item) {
     await perform(
       () => apiRequest(`/shopping/items/${item._id}`, { method: "DELETE" }),
-      `${item.displayName} removed from your list.`
+      `${item.displayName} removed from your list.`,
+      `remove:${item._id}`
     );
   }
 
@@ -108,7 +118,7 @@ function ShoppingPage() {
           <form className="stacked-form" onSubmit={addItem}>
             <label className="field" htmlFor="shopping-ingredient"><span>Ingredient</span><select id="shopping-ingredient" value={displayName} onChange={(event) => setDisplayName(event.target.value)} required><option value="">Choose an ingredient</option>{data.ingredients.map((item) => <option key={item.displayName} value={item.displayName}>{item.displayName}</option>)}</select></label>
             <UnitField id="shopping-quantity" label="Quantity" value={quantity} onChange={(event) => setQuantity(event.target.value)} unit={selected?.unit} />
-            <button className="button button-primary" type="submit">Add to list <Icon name="plus" size={17} /></button>
+            <ActionButton type="submit" loading={busyAction === "add"} loadingLabel="Adding to list…" disabled={Boolean(busyAction)}><>Add to list <Icon name="plus" size={17} /></></ActionButton>
           </form>
         </section>
 
@@ -121,19 +131,20 @@ function ShoppingPage() {
               {data.items.map((item) => (
                 <article className={`shopping-row${item.checked ? " shopping-row-checked" : ""}`} key={item._id}>
                   <label className="shopping-check-label">
-                    <input type="checkbox" checked={item.checked} onChange={() => toggleItem(item)} />
+                    <input type="checkbox" checked={item.checked} disabled={Boolean(busyAction)} onChange={() => toggleItem(item)} aria-label={`Mark ${item.displayName} as ${item.checked ? "not purchased" : "purchased"}`} />
                     <span className="custom-check"><Icon name="check" size={14} /></span>
                     <span className="shopping-name"><strong>{item.displayName}</strong>{item.sourceRecipeIds?.length > 0 && <small>For a recipe</small>}</span>
+                    {busyAction === `check:${item._id}` && <span className="checkbox-saving" role="status"><span className="action-spinner" aria-hidden="true" />Updating…</span>}
                   </label>
                   <form className="shopping-quantity-form" onSubmit={(event) => saveQuantity(event, item)}>
                     <label className="sr-only" htmlFor={`shopping-qty-${item._id}`}>Quantity for {item.displayName}</label>
-                    <input id={`shopping-qty-${item._id}`} type="number" min="0.01" step="any" value={quantityEdits[item._id] ?? item.quantity} onChange={(event) => setQuantityEdits((current) => ({ ...current, [item._id]: event.target.value }))} />
+                    <input id={`shopping-qty-${item._id}`} type="number" min="0.01" step="any" value={quantityEdits[item._id] ?? item.quantity} onChange={(event) => setQuantityEdits((current) => ({ ...current, [item._id]: event.target.value }))} disabled={Boolean(busyAction)} />
                     <span>{item.unit}</span>
-                    {quantityEdits[item._id] !== undefined && <button className="mini-save" type="submit">Save</button>}
+                    {quantityEdits[item._id] !== undefined && <ActionButton className="mini-save" type="submit" loading={busyAction === `quantity:${item._id}`} loadingLabel="Saving…" disabled={Boolean(busyAction) && busyAction !== `quantity:${item._id}`}>Save</ActionButton>}
                   </form>
                   <div className="shopping-actions">
-                    {item.checked && <button className="button button-soft button-small" type="button" onClick={() => receiveItem(item)}>Add to kitchen</button>}
-                    <button className="icon-button danger-text" type="button" onClick={() => removeItem(item)} aria-label={`Remove ${item.displayName}`}>Remove</button>
+                    {item.checked && <ActionButton className="button button-soft button-small" type="button" onClick={() => receiveItem(item)} loading={busyAction === `receive:${item._id}`} loadingLabel="Moving…" disabled={Boolean(busyAction) && busyAction !== `receive:${item._id}`}>Add to kitchen</ActionButton>}
+                    <ActionButton className="icon-button danger-text" type="button" onClick={() => removeItem(item)} aria-label={busyAction === `remove:${item._id}` ? `Removing ${item.displayName}` : `Remove ${item.displayName}`} loading={busyAction === `remove:${item._id}`} loadingLabel="Removing…" disabled={Boolean(busyAction) && busyAction !== `remove:${item._id}`}>Remove</ActionButton>
                   </div>
                 </article>
               ))}

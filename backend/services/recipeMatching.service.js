@@ -95,9 +95,11 @@ function matchRecipeToKitchen(recipe, kitchenItems) {
     availableQuantityPercent:
       recipe.ingredients.length === 0
         ? 0
-        : Math.round(
+        : ingredientBreakdown.every((item) => item.status === "available")
+          ? 100
+          : Math.min(99, Math.floor(
             (availableQuantityPercent / recipe.ingredients.length) * 100
-          ),
+          )),
     availableIngredientCount,
     presentIngredientCount,
     useSoonIngredientCount,

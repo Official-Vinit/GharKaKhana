@@ -26,6 +26,10 @@ app.use("/api/ingredients",ingredientRouter)
 app.use("/api/shopping", shoppingRouter);
 app.use("/api/recipes", recipeRouter);
 
+if (!["development", "production"].includes(process.env.NODE_ENV)) {
+  throw new Error("Set NODE_ENV to development or production.");
+}
+
 async function startServer() {
     try {
         await mongoose.connect(process.env.MONGODB_URI, {

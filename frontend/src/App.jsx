@@ -48,7 +48,7 @@ function App() {
           <Route path="/recipes" element={<RecipesPage />} />
           <Route path="/recipes/:recipeId" element={<RecipeDetailPage />} />
           <Route path="/shopping" element={<ShoppingPage />} />
-          <Route path="/settings" element={<SettingsPage user={user} />} />
+          <Route path="/settings" element={<SettingsPage user={user} onUserUpdated={setUser} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </AppShell>

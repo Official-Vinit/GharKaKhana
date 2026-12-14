@@ -157,13 +157,6 @@ Vegetarian users see vegetarian recipes. Eggetarian users see vegetarian and egg
 
 Use-by dates are optional, user-entered reminders. They do not determine whether food is safe to eat.
 
-## Deployment
-
-The project is structured for separate deployment:
-
-- **Backend on Render:** set the service root directory to `backend`, the build command to `npm install`, and the start command to `npm start`. Configure `MONGODB_URI`, `JWT_SECRET`, `NODE_ENV=production`, and `FRONTEND_URL` as environment variables. Set `FRONTEND_URL` to the exact HTTPS origin of the Vercel frontend.
-- **Frontend on Vercel:** set the project root directory to `frontend`, the build command to `npm run build`, and the output directory to `dist`. Set `VITE_API_URL` to the Render service URL ending in `/api`, for example `https://your-service.onrender.com/api`.
-- Ensure the MongoDB deployment supports transactions. The Vercel route rewrite in `frontend/vercel.json` allows direct visits and refreshes on client-side routes.
 
 ## AI development experience: Code0
 
@@ -182,14 +175,13 @@ Specific tasks where I used Code0:
 Code0 also helped visualize application functions and their connections. Its feedback was used to guide the mappings and the application's development workflow.
 
 
-
 ## Known limitations
 
 - The starter catalog and recipe collection are intentionally small; the seed currently includes fourteen recipes.
 - Adding more recipes requires using catalog ingredient names and their fixed units.
 - Ingredient substitutions, recipe images, password reset, email notifications, and deployment are not included.
 
-## Live Website (Deployed)
+## Live Website
 https://gharkakhana.vinme.in
 
 ## AI development notes

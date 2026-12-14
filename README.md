@@ -185,6 +185,15 @@ Code0 also helped visualize application functions and their connections. Its fee
 
 ## Known limitations
 
-- The ingredient catalog and recipe collection are curated and intentionally limited; the seed currently contains fourteen recipes.
-- Unit conversion, ingredient substitutions, password reset, email notifications, and recipe photos are not included.
-- Use-by reminders depend on user-entered dates and are not food-safety advice.
+- The starter catalog and recipe collection are intentionally small; the seed currently includes fourteen recipes.
+- Adding more recipes requires using catalog ingredient names and their fixed units.
+- Ingredient substitutions, recipe images, password reset, email notifications, and deployment are not included.
+- The interface is a responsive multi-page MVP, not a production application.
+- The app has not been published or deployed.
+
+## Live Website (Deployed)
+https://gharkakhana.vinme.in
+
+## AI development notes
+
+<a href = "https://docs.google.com/document/d/15epj8DhsKlgPEviGQMA1fJ83sWVLZKOr/edit?usp=drive_link&ouid=113482089852853508829&rtpof=true&sd=true">CodeZero usage document</a>
